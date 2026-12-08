@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Build & Wrangler artifacts
+dist/
+.wrangler/
+playwright-report/
+test-results/
+
+# Local secrets & environment files
+.dev.vars
+.env
+.env.local
+.env.*.local
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log

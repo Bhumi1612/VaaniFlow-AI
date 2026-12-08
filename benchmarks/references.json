@@ -1,0 +1,36 @@
+[
+  { "id": "en-01", "category": "english", "reference": "The deployment was completed successfully.", "audioFile": "samples/en-01.wav" },
+  { "id": "en-02", "category": "english", "reference": "Please review the pull request before merging.", "audioFile": "samples/en-02.wav" },
+  { "id": "en-03", "category": "english", "reference": "Our relational database migration ran without errors.", "audioFile": "samples/en-03.wav" },
+  { "id": "en-04", "category": "english", "reference": "Switch to the local model when offline.", "audioFile": "samples/en-04.wav" },
+  { "id": "en-05", "category": "english", "reference": "Let us verify latency and accuracy targets today.", "audioFile": "samples/en-05.wav" },
+
+  { "id": "hi-01", "category": "hindi", "reference": "आज मौसम बहुत अच्छा है।", "audioFile": "samples/hi-01.wav" },
+  { "id": "hi-02", "category": "hindi", "reference": "कृपया कल सुबह दस बजे कार्यालय पहुँचें।", "audioFile": "samples/hi-02.wav" },
+  { "id": "hi-03", "category": "hindi", "reference": "हमें इस परियोजना को समय पर पूरा करना है।", "audioFile": "samples/hi-03.wav" },
+  { "id": "hi-04", "category": "hindi", "reference": "क्या आपने आज के समाचार पढ़े हैं।", "audioFile": "samples/hi-04.wav" },
+  { "id": "hi-05", "category": "hindi", "reference": "सभी दस्तावेज़ सुरक्षित रूप से सहेजे गए हैं।", "audioFile": "samples/hi-05.wav" },
+
+  { "id": "cs-01", "category": "mixed", "reference": "Actually कल हमारी client meeting है, और हमें presentation ready रखना है।", "audioFile": "samples/cs-01.wav" },
+  { "id": "cs-02", "category": "mixed", "reference": "Please make sure कि सभी documents updated हैं।", "audioFile": "samples/cs-02.wav" },
+  { "id": "cs-03", "category": "mixed", "reference": "आज हमारी sprint planning meeting है।", "audioFile": "samples/cs-03.wav" },
+  { "id": "cs-04", "category": "mixed", "reference": "I think हमें database schema change करना चाहिए।", "audioFile": "samples/cs-04.wav" },
+  { "id": "cs-05", "category": "mixed", "reference": "Production server पर memory usage थोड़ा high लग रहा है।", "audioFile": "samples/cs-05.wav" },
+  { "id": "cs-06", "category": "mixed", "reference": "अगर test suite pass हो जाए तो हम release कर सकते हैं।", "audioFile": "samples/cs-06.wav" },
+  { "id": "cs-07", "category": "mixed", "reference": "User feedback के हिसाब से UI काफी clean दिख रहा है।", "audioFile": "samples/cs-07.wav" },
+  { "id": "cs-08", "category": "mixed", "reference": "मेरा laptop battery low है, please charger देना।", "audioFile": "samples/cs-08.wav" },
+  { "id": "cs-09", "category": "mixed", "reference": "Design team ने नए icons और dark mode colors share किए हैं।", "audioFile": "samples/cs-09.wav" },
+  { "id": "cs-10", "category": "mixed", "reference": "जब तक API token valid है, streaming smooth चलेगी।", "audioFile": "samples/cs-10.wav" },
+  { "id": "cs-11", "category": "mixed", "reference": "क्या हम ये feature next week के sprint में move कर सकते हैं।", "audioFile": "samples/cs-11.wav" },
+  { "id": "cs-12", "category": "mixed", "reference": "Backend में Hono और Cloudflare D1 बहुत fast काम करते हैं।", "audioFile": "samples/cs-12.wav" },
+
+  { "id": "noise-01", "category": "noise", "reference": "Office में background noise के बावजूद audio clear आना चाहिए।", "audioFile": "samples/noise-01.wav" },
+  { "id": "noise-02", "category": "noise", "reference": "Traffic बहुत ज्यादा है, मैं दस मिनट में call करता हूँ।", "audioFile": "samples/noise-02.wav" },
+  { "id": "noise-03", "category": "noise", "reference": "Please fan की आवाज कम करो ताकि recording साफ हो।", "audioFile": "samples/noise-03.wav" },
+  { "id": "noise-04", "category": "noise", "reference": "Cafeteria से meeting join कर रहा हूँ, मेरी आवाज आ रही है।", "audioFile": "samples/noise-04.wav" },
+
+  { "id": "tech-01", "category": "numbers_tech", "reference": "API का response time improve करना है।", "audioFile": "samples/tech-01.wav" },
+  { "id": "tech-02", "category": "numbers_tech", "reference": "Please कल तक 25 invoices submit कर देना।", "audioFile": "samples/tech-02.wav" },
+  { "id": "tech-03", "category": "numbers_tech", "reference": "WebSocket chunk duration 100 milliseconds और sample rate 16000 Hz है।", "audioFile": "samples/tech-03.wav" },
+  { "id": "tech-04", "category": "numbers_tech", "reference": "Free tier में 100000 requests per day और 500 MB database limit है।", "audioFile": "samples/tech-04.wav" }
+]

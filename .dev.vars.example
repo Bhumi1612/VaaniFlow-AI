@@ -1,0 +1,12 @@
+# Copy this file to .dev.vars for local development (never commit .dev.vars)
+GEMINI_API_KEY=your_google_ai_studio_api_key_here
+
+# Optional: Protect the live Gemini cloud engine behind a private demo access code
+# Leave empty to allow open access to the demo
+DEMO_ACCESS_CODE=
+
+# Optional: Daily global ephemeral token cap for the public demo (default: 200)
+DAILY_TOKEN_BUDGET=200
+
+# Optional: Override default Gemini Live model (default: gemini-3.5-transcribe-live)
+GEMINI_LIVE_MODEL=gemini-3.5-transcribe-live

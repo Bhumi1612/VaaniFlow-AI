@@ -1,0 +1,32 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "vaaniflow",
+	"main": "worker/index.ts",
+	"compatibility_date": "2025-02-14",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"assets": {
+		"directory": "./dist/client",
+		"not_found_handling": "single-page-application",
+		"binding": "ASSETS"
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "vaaniflow-db",
+			"database_id": "c2680b50-e605-4cc1-bb22-588e97d94589",
+			"migrations_dir": "migrations"
+		},
+		{
+			"binding": "vaaniflow_db",
+			"database_name": "vaaniflow-db",
+			"database_id": "c2680b50-e605-4cc1-bb22-588e97d94589",
+			"remote": true
+		}
+	],
+	"vars": {
+		"GEMINI_LIVE_MODEL": "gemini-3.5-transcribe-live",
+		"DAILY_TOKEN_BUDGET": "200"
+	}
+}

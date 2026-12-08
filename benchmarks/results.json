@@ -1,0 +1,14 @@
+{
+  "generatedAt": "2026-12-08T17:58:19.986Z",
+  "datasetCount": 30,
+  "categoryCounts": {
+    "english": 5,
+    "hindi": 5,
+    "mixed": 12,
+    "noise": 4,
+    "numbers_tech": 4
+  },
+  "predictionsLoaded": 0,
+  "status": "awaiting_recorded_predictions",
+  "engines": {}
+}

@@ -1,0 +1,52 @@
+{
+  "name": "vaaniflow",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "VaaniFlow AI — Real-time multilingual Hindi-English speech-to-text SaaS workspace built on Cloudflare Workers, D1, Gemini Live, and local Whisper.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "deploy": "npm run build && wrangler deploy",
+    "typecheck": "tsc -b --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "benchmark": "node --experimental-strip-types benchmarks/evaluate.ts",
+    "db:migrate:local": "wrangler d1 migrations apply vaaniflow-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply vaaniflow-db --remote"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "@huggingface/transformers": "^3.4.0",
+    "clsx": "^2.1.1",
+    "hono": "^4.7.0",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwind-merge": "^3.0.2",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.0.0",
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "@eslint/js": "^9.21.0",
+    "@playwright/test": "^1.50.1",
+    "@tailwindcss/vite": "^4.0.9",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.2.0",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "^9.21.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "jsdom": "^26.0.0",
+    "tailwindcss": "^4.0.9",
+    "typescript": "~5.7.3",
+    "typescript-eslint": "^8.25.0",
+    "vitest": "^3.0.7",
+    "wrangler": "^4.0.0"
+  }
+}
