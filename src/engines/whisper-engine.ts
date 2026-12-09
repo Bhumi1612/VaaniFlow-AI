@@ -14,7 +14,7 @@ export class LocalWhisperEngine implements TranscriptionEngine {
   private firstInterimEmitted = false;
   private flushResolver: (() => void) | null = null;
 
-  constructor(private readonly options: LocalWhisperEngineOptions = {}) {}
+  constructor(private readonly options: LocalWhisperEngineOptions = {}) { }
 
   onEvent(callback: (event: TranscriptEvent) => void): () => void {
     this.listeners.add(callback);
@@ -49,11 +49,20 @@ export class LocalWhisperEngine implements TranscriptionEngine {
       }
 
       let settled = false;
+      const initTimeout = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          this.worker?.terminate();
+          this.worker = null;
+          reject(new Error('Local Whisper worker initialization timed out'));
+        }
+      }, 30000);
 
       this.worker.onerror = (err) => {
         const message = err.message || 'Local Whisper worker crashed';
         this.emit({ type: 'error', message, recoverable: false });
         if (!settled) {
+          clearTimeout(initTimeout);
           settled = true;
           reject(new Error(message));
         }
