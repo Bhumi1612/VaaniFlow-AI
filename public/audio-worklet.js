@@ -1,17 +1,50 @@
 /**
  * AudioWorklet processor for low-latency microphone capture off the main UI thread.
- * Receives Float32 audio frames from the AudioContext and forwards mono samples
- * (plus instantaneous RMS level for waveform rendering) to the main thread.
+ * Downmixes channels to mono, batches render quanta to reduce cross-thread postMessage
+ * overhead, computes RMS energy, and flushes any remaining samples on stop.
  */
+const DEFAULT_BATCH_SAMPLES = 1024; // ~21.3ms at 48 kHz; keeps UI/main-thread IPC low
+
 class PcmCaptureProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this._stopped = false;
+    this._batchSize = DEFAULT_BATCH_SAMPLES;
+    this._staging = new Float32Array(this._batchSize);
+    this._offset = 0;
+    this._sumSquares = 0;
+
     this.port.onmessage = (event) => {
-      if (event.data && event.data.type === 'stop') {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'configure' && Number.isInteger(msg.batchSamples) && msg.batchSamples >= 128) {
+        this._flushStaging();
+        this._batchSize = Math.min(4096, msg.batchSamples);
+        this._staging = new Float32Array(this._batchSize);
+      } else if (msg.type === 'stop') {
+        this._flushStaging();
         this._stopped = true;
       }
     };
+  }
+
+  _flushStaging() {
+    if (this._offset === 0) return;
+
+    const out = this._staging.slice(0, this._offset);
+    const rms = Math.min(1, Math.sqrt(this._sumSquares / this._offset));
+    this._offset = 0;
+    this._sumSquares = 0;
+
+    this.port.postMessage(
+      {
+        type: 'audio',
+        samples: out,
+        rms,
+      },
+      [out.buffer]
+    );
   }
 
   process(inputs) {
@@ -25,47 +58,48 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
     }
 
     const channelCount = input.length;
-    const frameLength = input[0].length;
-    if (frameLength === 0) {
+    const ch0 = input[0];
+    if (!ch0 || ch0.length === 0) {
       return true;
     }
 
-    // Downmix to mono if multiple channels are present
-    const mono = new Float32Array(frameLength);
-    let sumSquares = 0;
+    const frameLength = ch0.length;
 
     if (channelCount === 1) {
-      const ch0 = input[0];
       for (let i = 0; i < frameLength; i++) {
-        const s = ch0[i];
-        mono[i] = s;
-        sumSquares += s * s;
+        const raw = ch0[i];
+        const sample = Number.isFinite(raw) ? raw : 0;
+        this._pushSample(sample);
       }
     } else {
       for (let i = 0; i < frameLength; i++) {
         let acc = 0;
+        let validChannels = 0;
         for (let ch = 0; ch < channelCount; ch++) {
-          acc += input[ch][i];
+          const channelData = input[ch];
+          if (channelData && i < channelData.length) {
+            const raw = channelData[i];
+            if (Number.isFinite(raw)) {
+              acc += raw;
+              validChannels++;
+            }
+          }
         }
-        const s = acc / channelCount;
-        mono[i] = s;
-        sumSquares += s * s;
+        const sample = validChannels > 0 ? acc / validChannels : 0;
+        this._pushSample(sample);
       }
     }
 
-    const rms = Math.sqrt(sumSquares / frameLength);
-
-    // Transfer the underlying ArrayBuffer to avoid copying overhead
-    this.port.postMessage(
-      {
-        type: 'audio',
-        samples: mono,
-        rms,
-      },
-      [mono.buffer]
-    );
-
     return true;
+  }
+
+  _pushSample(sample) {
+    this._staging[this._offset++] = sample;
+    this._sumSquares += sample * sample;
+
+    if (this._offset >= this._batchSize) {
+      this._flushStaging();
+    }
   }
 }
 

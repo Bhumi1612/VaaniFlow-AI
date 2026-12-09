@@ -1,4 +1,4 @@
-import { float32ToInt16, PCM_CHUNK_SAMPLES_100MS, PcmFrameBuffer } from './pcm';
+import { concatInt16, float32ToInt16, PCM_CHUNK_SAMPLES_100MS, PcmFrameBuffer } from './pcm';
 import { StreamingResampler, TARGET_SAMPLE_RATE } from './resampler';
 
 export type MicrophoneErrorCode =
@@ -43,27 +43,27 @@ export class MicrophoneCapture {
       );
     }
 
+    if (this.stream || this.audioContext) {
+      await this.stop();
+    }
+
     this.stopped = false;
     this.frameBuffer.reset();
 
-    try {
-      this.stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1,
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
-    } catch (err) {
-      throw classifyMediaError(err);
-    }
+    this.stream = await acquireMicrophoneStream();
 
     try {
       const AudioCtx = window.AudioContext;
       this.audioContext = new AudioCtx({ latencyHint: 'interactive' });
       if (this.audioContext.state === 'suspended') {
         await this.audioContext.resume();
+      }
+
+      if (!this.audioContext.audioWorklet) {
+        throw new MicrophoneError(
+          'NOT_SUPPORTED',
+          'AudioWorklet is unavailable in this browser context (HTTPS or localhost is required).'
+        );
       }
 
       await this.audioContext.audioWorklet.addModule('/audio-worklet.js');
@@ -79,13 +79,37 @@ export class MicrophoneCapture {
 
       this.resampler = new StreamingResampler(this.audioContext.sampleRate, TARGET_SAMPLE_RATE);
 
+      this.workletNode.onprocessorerror = () => {
+        if (this.stopped) return;
+        const err = new MicrophoneError(
+          'CAPTURE_FAILED',
+          'AudioWorklet processor encountered a runtime error during microphone capture.'
+        );
+        void this.stop().then(() => {
+          callbacks.onError?.(err);
+        });
+      };
+
+      for (const track of this.stream.getTracks()) {
+        track.onended = () => {
+          if (this.stopped) return;
+          const err = new MicrophoneError(
+            'CAPTURE_FAILED',
+            'Microphone input stream ended unexpectedly. Check your audio device connection.'
+          );
+          void this.stop().then(() => {
+            callbacks.onError?.(err);
+          });
+        };
+      }
+
       this.workletNode.port.onmessage = (event: MessageEvent) => {
         if (this.stopped) return;
         const data = event.data as { type?: string; samples?: Float32Array; rms?: number };
         if (data?.type !== 'audio' || !data.samples) return;
 
-        const resampled = this.resampler!.process(data.samples);
-        if (resampled.length > 0) {
+        const resampled = this.resampler?.process(data.samples);
+        if (resampled && resampled.length > 0) {
           const int16 = float32ToInt16(resampled);
           const frames = this.frameBuffer.push(int16);
           for (const frame of frames) {
@@ -107,6 +131,9 @@ export class MicrophoneCapture {
       return { inputSampleRate: this.audioContext.sampleRate };
     } catch (err) {
       await this.stop();
+      if (err instanceof MicrophoneError) {
+        throw err;
+      }
       throw new MicrophoneError(
         'CAPTURE_FAILED',
         err instanceof Error ? err.message : 'Failed to initialize audio processing pipeline.'
@@ -114,8 +141,29 @@ export class MicrophoneCapture {
     }
   }
 
+  /**
+   * Flushes any trailing samples held in the streaming resampler and PCM16 frame buffer.
+   */
   flushRemaining(): Int16Array | null {
-    return this.frameBuffer.flush();
+    const chunks: Int16Array[] = [];
+
+    if (this.resampler) {
+      const resampledTail = this.resampler.flush();
+      if (resampledTail.length > 0) {
+        const frames = this.frameBuffer.push(float32ToInt16(resampledTail));
+        chunks.push(...frames);
+      }
+    }
+
+    const tail = this.frameBuffer.flush();
+    if (tail && tail.length > 0) {
+      chunks.push(tail);
+    }
+
+    if (chunks.length === 0) {
+      return null;
+    }
+    return chunks.length === 1 ? chunks[0] : concatInt16(chunks);
   }
 
   async stop(): Promise<void> {
@@ -126,13 +174,18 @@ export class MicrophoneCapture {
       // Ignore postMessage failure if port already closed
     }
 
-    this.workletNode?.disconnect();
+    if (this.workletNode) {
+      this.workletNode.onprocessorerror = null;
+      this.workletNode.port.onmessage = null;
+      this.workletNode.disconnect();
+    }
     this.analyserNode?.disconnect();
     this.sourceNode?.disconnect();
     this.muteGainNode?.disconnect();
 
     if (this.stream) {
       for (const track of this.stream.getTracks()) {
+        track.onended = null;
         track.stop();
       }
     }
@@ -156,9 +209,35 @@ export class MicrophoneCapture {
   }
 }
 
+async function acquireMicrophoneStream(): Promise<MediaStream> {
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      audio: {
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      },
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'OverconstrainedError') {
+      try {
+        return await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (fallbackErr) {
+        throw classifyMediaError(fallbackErr);
+      }
+    }
+    throw classifyMediaError(err);
+  }
+}
+
 function classifyMediaError(err: unknown): MicrophoneError {
   if (err instanceof DOMException) {
-    if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+    if (
+      err.name === 'NotAllowedError' ||
+      err.name === 'PermissionDeniedError' ||
+      err.name === 'SecurityError'
+    ) {
       return new MicrophoneError(
         'PERMISSION_DENIED',
         'Microphone permission was denied. Please allow microphone access in your browser settings.'
